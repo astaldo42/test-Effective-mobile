@@ -1,0 +1,278 @@
+basePath: /api/v1
+definitions:
+  handler.errResp:
+    properties:
+      error:
+        type: string
+    type: object
+  handler.listSubscriptionsResp:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.Subscription'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.CreateSubscription:
+    properties:
+      end_date:
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.Subscription:
+    properties:
+      created_at:
+        type: string
+      end_date:
+        type: string
+      id:
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.UpdateSubscription:
+    properties:
+      end_date:
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        type: string
+      user_id:
+        type: string
+    type: object
+  service.CostResult:
+    properties:
+      from:
+        type: string
+      subscriptions_considered:
+        type: integer
+      to:
+        type: string
+      total_rub:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST-сервис агрегации данных об онлайн-подписках пользователей.
+  title: Подписки API
+  version: "1.0"
+paths:
+  /subscriptions:
+    get:
+      parameters:
+      - description: Лимит (по умолчанию 20, макс 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Смещение
+        in: query
+        name: offset
+        type: integer
+      - description: Фильтр по UUID пользователя
+        in: query
+        name: user_id
+        type: string
+      - description: Фильтр по названию сервиса (точное совпадение)
+        in: query
+        name: service_name
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.listSubscriptionsResp'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errResp'
+      summary: Список подписок
+      tags:
+      - subscriptions
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Тело запроса
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateSubscription'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Subscription'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errResp'
+      summary: Создать подписку
+      tags:
+      - subscriptions
+  /subscriptions/{id}:
+    delete:
+      parameters:
+      - description: UUID подписки
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errResp'
+      summary: Удалить подписку
+      tags:
+      - subscriptions
+    get:
+      parameters:
+      - description: UUID подписки
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Subscription'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errResp'
+      summary: Получить подписку по id
+      tags:
+      - subscriptions
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: UUID подписки
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Поля для обновления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateSubscription'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Subscription'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errResp'
+      summary: Обновить подписку
+      tags:
+      - subscriptions
+  /subscriptions/cost:
+    get:
+      description: Для каждой подписки учитываются пересекающиеся с периодом [from,
+        to] календарные месяцы; сумма = месяцы × месячная цена.
+      parameters:
+      - description: Начало периода MM-YYYY
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: Конец периода MM-YYYY
+        in: query
+        name: to
+        required: true
+        type: string
+      - description: Фильтр по пользователю
+        in: query
+        name: user_id
+        type: string
+      - description: Фильтр по названию сервиса
+        in: query
+        name: service_name
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.CostResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errResp'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errResp'
+      summary: Суммарная стоимость подписок за период
+      tags:
+      - subscriptions
+swagger: "2.0"
